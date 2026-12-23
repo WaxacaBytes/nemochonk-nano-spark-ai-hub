@@ -29,15 +29,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build
-        run: |
-          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" --build-arg MAKE_JOBS=$(nproc) \
-            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} .
-          docker image ls "$IMAGE"
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Push
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Pushed straight from the builder: `docker push` from the runner's image store failed with "unknown blob".
+      - name: Build and push
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAGE:$TAG"
-          docker push "$IMAGE:latest"
-          docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$TAG"
+          docker buildx build --platform linux/arm64 --push --provenance=false \
+            -t "$IMAGE:$TAG" -t "$IMAGE:latest" --build-arg MAKE_JOBS=$(nproc) \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} .
+          docker buildx imagetools inspect "$IMAGE:$TAG"
