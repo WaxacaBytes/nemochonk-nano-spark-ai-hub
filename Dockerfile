@@ -4,8 +4,8 @@
 #
 # Mia publishes the engine as source with a Docker wrapper and no image:
 #   https://github.com/MiaAI-Lab/NemoChonk-Nano-Mistral-5-Nano-DGX-RTX-Spark
-# This repo builds exactly their docker/Dockerfile, at their commit 0b5803f
-# (v1.02, 2026-12-22), once, in CI, so the Hub's recipe pulls it instead of
+# This repo builds exactly their docker/Dockerfile, at their commit 771f331
+# (v1.03, 2026-12-23), once, in CI, so the Hub's recipe pulls it instead of
 # compiling it on the user's Spark. Changes from their Dockerfile, none to
 # what is built:
 #   - the source is fetched from their repo at the pinned commit;
@@ -13,11 +13,15 @@
 #   - both CUDA 13.3.1 base images are pinned by digest, and the Python
 #     packages by version (the versions their unpinned lines resolved to on
 #     2026-12-22, mistral-common 2.0.0rc1 as their --pre line picks);
-#   - their LICENSE is copied into the image.
+#   - their LICENSE is copied into the image;
+#   - one script of ours is added, /opt/nemochonk/scripts/nc_weight_edit.py:
+#     it applies a published low-rank weight edit (OpenUncensored's
+#     abliteration_edit.safetensors) to the stock checkpoint, as an overlay
+#     folder the engine then loads. Unused unless a recipe runs it.
 #
 # No weights here: the Hub's recipe mounts mistralai/NemoChonk-Nano-95B-A7B-Preview.
 ARG MIA_REPO=https://github.com/MiaAI-Lab/NemoChonk-Nano-Mistral-5-Nano-DGX-RTX-Spark.git
-ARG MIA_COMMIT=0b5803fdf2714056939c37cce43e8325fb2458d9
+ARG MIA_COMMIT=771f3318552337db2d72003996c1f6b4ac14e70e
 ARG CUDA_DEVEL=nvidia/cuda:13.3.1-devel-ubuntu24.04@sha256:4ff859525f99de5782aa73607ce24219b07dddd48d12b97c1c301d7e1cfb0a87
 ARG CUDA_RUNTIME=nvidia/cuda:13.3.1-runtime-ubuntu24.04@sha256:63da350831208559df18c7b8f3e0d5d1c984eaa815cdde690aacd6606cd0cb11
 
@@ -65,6 +69,7 @@ WORKDIR /opt/nemochonk
 COPY --from=build /src/build/nemochonk_engine /src/build/libnc_shm.so ./build/
 COPY --from=mia /server ./server
 COPY --from=mia /scripts/config.sh /scripts/download_model.sh /scripts/build_pca_head.py ./scripts/
+COPY nc_weight_edit.py ./scripts/
 COPY --from=mia /docker/entrypoint.sh /usr/local/bin/nemochonk-entrypoint
 COPY --from=mia /LICENSE /CHANGELOG.md /README.md /usr/share/doc/nemochonk-engine/
 EXPOSE 8888

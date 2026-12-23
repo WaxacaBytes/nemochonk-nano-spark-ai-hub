@@ -9,7 +9,7 @@ on:
 env:
   IMAGE: ghcr.io/waxacabytes/nemochonk-nano-spark-ai-hub
   # Mia's commit the Dockerfile pins (MIA_COMMIT), short form: the image tag.
-  TAG: v1.02-0b5803f
+  TAG: v1.03-771f331
 
 jobs:
   build:
